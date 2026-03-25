@@ -1,0 +1,44 @@
+version: "3.8"
+services:
+  db:
+    image: postgis/postgis:15-3.4
+    environment:
+      POSTGRES_DB: nightlight
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build:
+      context: ./services/api
+    depends_on:
+      - db
+      - redis
+    environment:
+      DATABASE_URL: postgresql+psycopg2://postgres:password@db:5432/nightlight
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./services/api/app:/app
+
+  client:
+    build:
+      context: ./client/leaflet
+    depends_on:
+      - api
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./client/leaflet:/usr/share/nginx/html:ro
+
+volumes:
+  pgdata:
