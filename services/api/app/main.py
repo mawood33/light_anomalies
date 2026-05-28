@@ -13,6 +13,7 @@ app.add_middleware(
 
 models.db.Base.metadata.create_all(bind=models.db.engine)
 
+app.include_router(routers.health.router, tags=["health"])
 app.include_router(routers.sensors.router, prefix="/sensors", tags=["sensors"])
 app.include_router(routers.events.router, prefix="/events", tags=["events"])
 app.include_router(routers.stream.router, prefix="/stream", tags=["stream"])
