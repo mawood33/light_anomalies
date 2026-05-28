@@ -5,6 +5,7 @@ import ruptures as rpt
 from sklearn.ensemble import IsolationForest
 from ..repositories.reading_repo import ReadingRepo
 from ..repositories.event_repo import EventRepo
+from ..repositories.sensor_repo import SensorRepo
 from ..utils.geo import point_geojson
 import asyncio
 import json
@@ -18,6 +19,7 @@ class AnomalyDetector:
     def __init__(self):
         self.reading_repo = ReadingRepo()
         self.event_repo = EventRepo()
+        self.sensor_repo = SensorRepo()
         self.redis = None
 
     async def _get_redis(self):
@@ -121,12 +123,13 @@ class AnomalyDetector:
         if not candidates:
             return []
         classification = self.classify_event(None, candidates, neighbors_info={"neighbor_count":0})
+        sensor = self.sensor_repo.get(sensor_id)
+        centroid = (sensor.lon, sensor.lat) if sensor else (0.0, 0.0)
         events = []
         for c in candidates:
             start = c.get("start") or c.get("ts") or df.index[0]
             end = c.get("end") or c.get("ts") or df.index[-1]
             score = abs(c.get("z",0)) if c.get("z") else 0.5
-            centroid = (0.0, 0.0)
             bbox = box(centroid[0]-0.0001, centroid[1]-0.0001, centroid[0]+0.0001, centroid[1]+0.0001)
             geo = point_geojson(centroid[0], centroid[1], props={"sensor_id": sensor_id, "score": score, "type": classification["type"], "confidence": classification["confidence"]})
             ev = self.event_repo.create(start, end, centroid, bbox, score, classification["type"], {"c": c}, geo)

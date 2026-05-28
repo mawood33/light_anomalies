@@ -6,9 +6,22 @@ import os
 
 router = APIRouter()
 REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
+redis_client = None
+
+async def get_redis():
+    global redis_client
+    if redis_client is None:
+        redis_client = await aioredis.from_url(REDIS_URL)
+    return redis_client
+
+async def close_redis():
+    global redis_client
+    if redis_client is not None:
+        await redis_client.close()
+        redis_client = None
 
 async def event_generator():
-    r = await aioredis.from_url(REDIS_URL)
+    r = await get_redis()
     pubsub = r.pubsub()
     await pubsub.subscribe("events")
     try:
